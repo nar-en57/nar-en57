@@ -1,0 +1,24 @@
+{
+  "python": "3.12.14",
+  "postgres": 160002,
+  "pairs": 5000,
+  "runs": [
+    {
+      "kind": "first",
+      "seconds": 0.3845,
+      "run_id": 1,
+      "received": 10000,
+      "inserted": 10000,
+      "duplicates": 0
+    },
+    {
+      "kind": "replay",
+      "seconds": 0.1889,
+      "run_id": 2,
+      "received": 10000,
+      "inserted": 0,
+      "duplicates": 10000
+    }
+  ],
+  "matched": 5000
+}

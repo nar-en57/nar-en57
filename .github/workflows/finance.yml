@@ -1,0 +1,39 @@
+name: Finance reconciliation
+on:
+  pull_request:
+    paths:
+      - 'projects/financial-data-engineering/**'
+      - '.github/workflows/finance.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: projects/financial-data-engineering
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt pip-audit
+      - run: python -m pip_audit -r requirements.txt
+      - name: Start isolated test database
+        run: |
+          password=$(openssl rand -hex 24)
+          echo "::add-mask::$password"
+          echo "PGPASSWORD=$password" >> "$GITHUB_ENV"
+          POSTGRES_PASSWORD="$password" docker compose up -d --wait db
+      - name: Run tests inside the Compose network
+        run: |
+          export POSTGRES_PASSWORD="$PGPASSWORD"
+          docker compose build app
+          docker compose run --rm -v "$PWD/tests:/app/tests:ro" --entrypoint python app -m unittest discover -s tests -v
+      - name: Exercise the demo CLI
+        run: |
+          export POSTGRES_PASSWORD="$PGPASSWORD"
+          docker compose run --rm app init
+          docker compose run --rm app load data/invoices.csv data/bank.csv
+          docker compose run --rm app report /tmp/report.html
